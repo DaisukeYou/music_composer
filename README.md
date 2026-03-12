@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Momentune Prototype
 
-## Getting Started
+Desktop-first / mobile-supported MVP prototype for a `Taste-to-Composition OS`.
 
-First, run the development server:
+## What is implemented
+
+- Supabase-backed persistence with `Auth`, `Postgres`, `pgvector`, `Storage`, and `RLS`
+- Magic Link auth gate before private Taste Memory data loads
+- Upload-only waveform selection using `WaveSurfer + Regions`
+- Strict `structured_features_json` and `generation_context` schema boundaries
+- OpenAI-powered interpretation with `text-embedding-3-small` embeddings fixed to `1536`
+- YouTube kept strictly on the policy-safe path: embed, time memo, note, interpretation, no waveform, no audio persistence
+
+## Environment
+
+Copy `.env.example` into `.env.local` and provide:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+OPENAI_API_KEY=
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Database setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Run the SQL migration in [supabase/migrations/202603120001_momentune_foundation.sql](./supabase/migrations/202603120001_momentune_foundation.sql).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+This creates:
 
-## Learn More
+- `source_items`
+- `moment_selections`
+- `liked_moments`
+- `taste_memory_profiles`
+- `generation_sessions`
+- `safety_reviews`
+- private `upload-audio` bucket with owner-scoped Storage policies
 
-To learn more about Next.js, take a look at the following resources:
+## Run locally
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Open [http://localhost:3000](http://localhost:3000).
 
-## Deploy on Vercel
+## Key files
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- [src/components/momentune-studio.tsx](./src/components/momentune-studio.tsx)
+- [src/lib/repository.ts](./src/lib/repository.ts)
+- [src/lib/interpretation.ts](./src/lib/interpretation.ts)
+- [src/lib/schemas.ts](./src/lib/schemas.ts)
+- [supabase/migrations/202603120001_momentune_foundation.sql](./supabase/migrations/202603120001_momentune_foundation.sql)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## API boundaries
+
+- `GET /api/bootstrap`
+- `POST /api/source-items/upload/initiate`
+- `POST /api/source-items/upload/complete`
+- `POST /api/source-items/youtube`
+- `POST /api/liked-moments`
+- `POST /api/liked-moments/:id/interpret`
+- `GET /api/taste-memory/search`
+- `POST /api/generation-sessions`
+
+## Current limitations
+
+- Full end-to-end runtime needs real Supabase and OpenAI credentials.
+- Generation is intentionally lightweight and still not the focus of this phase.
+- Retrieval is hybrid in application logic and uses persisted embeddings, but it is not yet tuned for large datasets.
